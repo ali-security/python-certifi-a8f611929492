@@ -15,6 +15,21 @@ ETUGRA_ROOT_FINGERPRINTS = {
     "873f4685fa7f563625252e6d36bcd7f16fc24951f264e47e1b954f4908cdca13",
 }
 
+# SHA-256 fingerprints of the distrusted GLOBALTRUST roots (CVE-2024-39689).
+GLOBALTRUST_ROOT_FINGERPRINTS = {
+    # GLOBALTRUST 2020
+    "9a296a5182d1d451a2e37f439b74daafa267523329f90f9a0d2007c334e23c9a",
+}
+
+
+def _root_fingerprints(content: str) -> set:
+    fingerprints = set()
+    for block in content.split("-----BEGIN CERTIFICATE-----")[1:]:
+        pem = block.split("-----END CERTIFICATE-----")[0]
+        der = base64.b64decode("".join(pem.split()))
+        fingerprints.add(hashlib.sha256(der).hexdigest())
+    return fingerprints
+
 
 class TestCertifi(unittest.TestCase):
     def test_cabundle_exists(self) -> None:
@@ -31,11 +46,15 @@ class TestCertifi(unittest.TestCase):
 
     def test_etugra_roots_removed(self) -> None:
         content = certifi.contents()
-        fingerprints = set()
-        for block in content.split("-----BEGIN CERTIFICATE-----")[1:]:
-            pem = block.split("-----END CERTIFICATE-----")[0]
-            der = base64.b64decode("".join(pem.split()))
-            fingerprints.add(hashlib.sha256(der).hexdigest())
+        fingerprints = _root_fingerprints(content)
         assert len(fingerprints) > 100
         assert not fingerprints & ETUGRA_ROOT_FINGERPRINTS
         assert "E-Tugra" not in content
+
+    def test_globaltrust_roots_removed(self) -> None:
+        content = certifi.contents()
+        fingerprints = _root_fingerprints(content)
+        assert len(fingerprints) > 100
+        assert not fingerprints & GLOBALTRUST_ROOT_FINGERPRINTS
+        assert "GLOBALTRUST" not in content
+        assert "e-commerce monitoring GmbH" not in content
