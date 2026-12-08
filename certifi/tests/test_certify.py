@@ -21,6 +21,12 @@ GLOBALTRUST_ROOT_FINGERPRINTS = {
     "9a296a5182d1d451a2e37f439b74daafa267523329f90f9a0d2007c334e23c9a",
 }
 
+# SHA-256 fingerprints of the removed emSign roots (CVE-2026-144304).
+EMSIGN_ROOT_FINGERPRINTS = {
+    # emSign ECC Root CA - G3
+    "86a1ecba089c4a8d3bbe2734c612ba341d813e043cf9e8a862cd5c57a36bbe6b",
+}
+
 
 def _root_fingerprints(content: str) -> set:
     fingerprints = set()
@@ -58,3 +64,10 @@ class TestCertifi(unittest.TestCase):
         assert not fingerprints & GLOBALTRUST_ROOT_FINGERPRINTS
         assert "GLOBALTRUST" not in content
         assert "e-commerce monitoring GmbH" not in content
+
+    def test_emsign_ecc_g3_root_removed(self) -> None:
+        content = certifi.contents()
+        fingerprints = _root_fingerprints(content)
+        assert len(fingerprints) > 100
+        assert not fingerprints & EMSIGN_ROOT_FINGERPRINTS
+        assert "emSign ECC Root CA - G3" not in content
